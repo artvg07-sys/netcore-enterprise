@@ -99,3 +99,31 @@ flowchart TD
 | SRV01 | `enp0s8` · SERVIDORES | `192.168.20.10/24` | Comunicación con FW01 verificada |
 | SRV02 | DMZ | `192.168.30.10/24` | Dirección prevista, pendiente de verificar |
 | CLIENT01 | LAN | DHCP | Máquina pendiente de crear |
+
+## 7. Registro de trabajo
+
+Las duraciones hasta el 25 de diciembre de 2026 son **estimaciones retrospectivas** basadas en las sesiones de trabajo, el historial de Git y la revisión del autor. Las fechas indican cuándo se realizó cada tarea. Los intervalos reflejan la incertidumbre de la estimación.
+
+| Fecha | Actividad | Trabajo realizado | Dedicación estimada |
+|---|---|---|---:|
+| 15/10/2026 | Investigación del TFG | Comparé ideas de redes, servidores Linux y virtualización. Elegí combinar un laboratorio empresarial con una plataforma de administración propia. | 1 h – 1 h 30 min |
+| 22/10/2026 | Análisis de requisitos y viabilidad | Definí los objetivos, revisé los recursos del equipo anfitrión y valoré qué servicios podía desplegar en el tiempo disponible. | 1 h 30 min |
+| 26/10/2026 | Planificación de Git y GitHub | Preparé la organización del repositorio y decidí cómo separar la documentación, las configuraciones y las pruebas. | Sin determinar |
+| 28/10/2026 | Repositorio y preparación de VirtualBox | Creé el repositorio, añadí el README, el archivo `.gitignore` y el registro de decisiones técnicas. Preparé la clonación de las máquinas Ubuntu en VirtualBox. | 1 h 10 min |
+| 30/10/2026 | Configuración inicial de las máquinas | Revisé los nombres de equipo y comprobé que FW01, SRV01 y SRV02 tenían identificadores `machine-id` distintos. Revisé NetworkManager y los adaptadores de red. | 1 h 20 min |
+| 06/12/2026 | Primer anteproyecto | Preparé la primera versión del documento a partir de los requisitos y el diseño del laboratorio. | 5 min |
+| 07/12/2026 | Revisión del anteproyecto | Revisé el direccionamiento, los servicios de identidad, la integración entre aplicaciones y las pruebas de aceptación. Cerré la versión 4.0 del anteproyecto. | 1 h 15 min |
+| 24/12/2026 | Recuperación y preparación del laboratorio | Resolví incidencias de acceso gráfico, cursor y portapapeles. Documenté el problema de SRV02, comprobé la red inicial y preparé las instantáneas y los adaptadores para la segmentación. | 2 h |
+| 25/12/2026 | Configuración definitiva de las interfaces de FW01 y SRV01 | Asigné las direcciones internas de FW01, comprobé las rutas y el reenvío IPv4, y configuré el perfil `NETCORE-SERVERS` en SRV01. Verifiqué la comunicación con FW01. | 45 min |
+
+## 8. Control de dedicación
+
+| Periodo | Tiempo estimado |
+|---|---:|
+| Octubre de 2026 | 5 h – 5 h 30 min |
+| Diciembre de 2026 | 4 h 5 min |
+| **Total acumulado al 25/12/2026** | **9 h 5 min – 9 h 35 min** |
+
+La sesión del 26 de octubre queda fuera del total porque su duración está sin determinar. El anteproyecto prevé **390 h** para el conjunto del proyecto, incluidas **40 h de contingencia**.
+
+Para las próximas sesiones se registrarán la hora de inicio, la hora de fin, las pausas y el tiempo efectivo, junto con las pruebas realizadas y el commit correspondiente. Las horas medidas se distinguirán de las estimadas.
