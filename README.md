@@ -127,3 +127,31 @@ Las duraciones hasta el 25 de diciembre de 2026 son **estimaciones retrospectiva
 La sesión del 26 de octubre queda fuera del total porque su duración está sin determinar. El anteproyecto prevé **390 h** para el conjunto del proyecto, incluidas **40 h de contingencia**.
 
 Para las próximas sesiones se registrarán la hora de inicio, la hora de fin, las pausas y el tiempo efectivo, junto con las pruebas realizadas y el commit correspondiente. Las horas medidas se distinguirán de las estimadas.
+
+## 9. Pruebas de red del 25/12/2026
+
+El objetivo de la sesión fue comprobar la configuración de FW01 y verificar que SRV01 alcanza su puerta de enlace interna por la interfaz correcta.
+
+### FW01
+
+| Comprobación | Resultado observado |
+|---|---|
+| `ip -br address` | Las cuatro interfaces de la sección 6 estaban activas con las direcciones indicadas. |
+| `ip route` | Aparecían las tres redes internas y la ruta predeterminada vía `10.0.2.2` por `enp0s3`. |
+| `sysctl net.ipv4.ip_forward` | El valor `1` confirmó que el reenvío IPv4 estaba activo. |
+
+### SRV01
+
+El perfil `NETCORE-SERVERS` asigna la dirección `192.168.20.10/24` a `enp0s8`. Durante la migración, la opción `ipv4.never-default yes` mantiene la ruta predeterminada en el adaptador NAT temporal.
+
+| Comprobación | Resultado observado |
+|---|---|
+| `ip -br address` | `enp0s8` activa con la dirección `192.168.20.10/24`. |
+| `ip route get 192.168.20.1` | El tráfico hacia FW01 sale por `enp0s8` con origen `192.168.20.10`. |
+| `ping -c 4 192.168.20.1` | 4 respuestas de 4, sin pérdidas. |
+| `ip route` | Ruta predeterminada vía `10.0.2.2` por `enp0s3`. |
+| `ping -c 4 1.1.1.1` | 4 respuestas de 4 por la salida temporal de VirtualBox. |
+
+**Resultado.** SRV01 alcanza FW01 dentro del segmento SERVIDORES. Queda por comprobar el tráfico entre segmentos, el filtrado con nftables y la salida a Internet a través de FW01.
+
+**Siguiente paso.** Configurar SRV02 con `192.168.30.10/24` y comprobar que alcanza la interfaz de la DMZ de FW01 en `192.168.30.1`.
