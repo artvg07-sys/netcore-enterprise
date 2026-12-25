@@ -1,46 +1,44 @@
-# netcore-enterprise
-Para el trabajo de fin de grado de 2 de asir
-
-
 # NetCore Enterprise
-**Proyecto final de 2.º ASIR — Curso 2026/2027**
+
+**Proyecto final de 2.º de ASIR · Curso 2026/2027**
 
 ## 1. Descripción
-NetCore Enterprise es un proyecto de administración de sistemas que tiene como objetivo diseñar y desplegar una infraestructura informática empresarial segura, automatizada y monitorizada mediante virtualización, contenedores y software libre.
 
-El proyecto incluye una infraestructura de laboratorio y una plataforma web propia denominada **NetCore Control** para centralizar información sobre servidores, servicios, incidencias y operaciones administrativas autorizadas.
+NetCore Enterprise reproduce en VirtualBox la infraestructura de NetCore Solutions, una empresa ficticia. El laboratorio separa los equipos de usuarios, los servicios internos y las aplicaciones web en tres redes. El cortafuegos FW01 controla el tráfico entre ellas.
 
----
+El diseño incluye tres herramientas propias.
+
+- **NetCore Control** permitirá al equipo técnico consultar el inventario, las métricas y las incidencias.
+- **NetCore Intranet** permitirá a los empleados abrir solicitudes de soporte y consultar su estado. Una API interna conectará ambos portales.
+- **NetCore System Check** comprobará los servicios y generará informes JSON con los resultados de cada prueba.
 
 ## 2. Objetivos principales
-* Diseñar una arquitectura de red segmentada.
-* Desplegar servidores Linux mediante virtualización.
-* Configurar servicios de infraestructura e identidad.
-* Desplegar aplicaciones con Docker Compose.
-* Automatizar tareas mediante Ansible.
-* Monitorizar sistemas y servicios con Prometheus y Grafana.
-* Implementar copias de seguridad y probar su restauración.
-* Desarrollar una plataforma web para consultar y gestionar información de la infraestructura.
-* Documentar y validar el funcionamiento mediante pruebas reproducibles.
 
----
+- Segmentar la red y verificar qué comunicaciones se permiten y cuáles se bloquean.
+- Administrar servidores Linux y centralizar la identidad de los usuarios.
+- Desplegar las aplicaciones con Docker Compose y proteger el acceso web.
+- Automatizar tareas repetibles con Ansible.
+- Monitorizar los sistemas, detectar fallos y enviar alertas.
+- Realizar copias de seguridad y comprobar que se pueden restaurar.
+- Documentar el trabajo y conservar pruebas reproducibles de cada bloque.
 
-## 3. Tecnologías previstas
-* **Sistemas Operativos:** Ubuntu, Debian o Ubuntu Server
-* **Virtualización:** KVM/QEMU y libvirt
-* **Contenedores:** Docker y Docker Compose
-* **Identidad y Red:** OpenLDAP, Nginx
-* **Automatización:** Ansible
-* **Monitorización:** Prometheus y Grafana
-* **Desarrollo y Base de Datos:** Python (FastAPI), PostgreSQL
-* **Copias de seguridad:** Restic
-* **Control de versiones:** Git y GitHub
+## 3. Tecnologías del proyecto
 
-*(Las versiones definitivas se seleccionarán y documentarán durante el diseño técnico).*
+El laboratorio utiliza **Oracle VirtualBox**, Ubuntu 26.04.1 LTS y NetworkManager. El control de versiones se realiza con Git y GitHub. La tabla recoge las tecnologías previstas para los siguientes bloques.
 
----
+| Área | Tecnologías previstas |
+|---|---|
+| Red y servicios básicos | nftables, BIND 9, Kea DHCP y Chrony |
+| Identidad | OpenLDAP y MIT Kerberos |
+| Seguridad | WireGuard, Suricata, OpenSSL, ModSecurity y OWASP CRS |
+| Despliegue web | Docker Compose, Nginx, Apache HTTP Server y PHP-FPM |
+| NetCore Control | Python, FastAPI y PostgreSQL |
+| NetCore Intranet | PHP y MariaDB |
+| Automatización y monitorización | Ansible, Prometheus, Grafana y Alertmanager |
+| Copias de seguridad | Restic |
 
-## 4. Estructura del repositorio
+## 4. Estructura prevista del repositorio
+
 ```text
 .
 ├── docs/           # Documentación, análisis, arquitectura, pruebas y memoria
@@ -51,3 +49,4 @@ El proyecto incluye una infraestructura de laboratorio y una plataforma web prop
 ├── scripts/        # Scripts auxiliares
 ├── tests/          # Pruebas del proyecto
 └── backups/        # Documentación y ejemplos no sensibles relacionados con las copias de seguridad
+```
