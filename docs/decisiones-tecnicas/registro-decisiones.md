@@ -5,7 +5,7 @@
 **Ciclo formativo:** 2.º ASIR  
 **Curso académico:** 2026/2027  
 **Estado del documento:** En desarrollo  
-**Versión:** 1.0
+**Versión:** 1.1
 
 ---
 
@@ -33,6 +33,8 @@ La solución se desarrollará progresivamente, priorizando una infraestructura f
 ---
 
 ## 3. Registro de decisiones
+
+> **Revisión del 26/12/2026.** DEC-001 a DEC-010 conservan las propuestas de octubre. Para consultar la virtualización, la red y el filtrado actuales, véanse DEC-011 a DEC-016.
 
 ### DEC-001. Sistema operativo del equipo anfitrión
 
@@ -428,6 +430,36 @@ Git no sustituye a un sistema de copias de seguridad ni guarda automáticamente 
 
 ---
 
+### DEC-011. VirtualBox sobre Windows 10
+
+**Adoptada el 26/12/2026 en el registro.** Actualiza DEC-001 y DEC-002. El equipo anfitrión utiliza Windows 10 y Oracle VirtualBox. Ubuntu 26.04.1 LTS se ejecuta en las máquinas invitadas. Reutilizar la instalación disponible permitió clonar las máquinas y trabajar con instantáneas sin reinstalar el anfitrión. Las referencias iniciales a KVM y libvirt quedan como alternativas estudiadas.
+
+### DEC-012. Tres redes internas por función
+
+**Configuración vigente a 26/12/2026.** Sustituye el esquema departamental de DEC-005. VirtualBox separa LAN (`192.168.10.0/24`), SERVIDORES (`192.168.20.0/24`) y DMZ (`192.168.30.0/24`) mediante redes internas independientes. El laboratorio puede así comprobar los límites entre usuarios, servicios y aplicaciones sin necesitar un enlace 802.1Q. Las VLAN etiquetadas quedan fuera de esta fase.
+
+FW01 tiene una interfaz por segmento y una WAN por NAT. SRV01 y SRV02 han probado la comunicación entre segmentos mediante rutas de host temporales. La LAN se validará al incorporar CLIENT01. La migración de la salida a Internet sigue pendiente.
+
+### DEC-013. Filtrado central en FW01 con nftables
+
+**Adoptada · 26/12/2026.** La tabla `inet netcore` separa el tráfico dirigido al propio equipo (`input`), el reenviado (`forward`) y el generado en FW01 (`output`). Esto permite diferenciar las pruebas a las puertas de enlace de las pruebas entre servidores. El reenvío IPv4 se configura de forma persistente. El servicio nftables carga `/etc/nftables.conf` al arrancar. Las configuraciones versionadas sustituyen solo la tabla del laboratorio.
+
+### DEC-014. Docker fuera del cortafuegos
+
+**Adoptada · 26/12/2026.** Concreta DEC-004. Docker mantenía cadenas de filtrado y NAT en FW01 aunque los contenedores estaban detenidos. Tras guardar las reglas iniciales, deshabilité el servicio y su socket en FW01. El reinicio permitió comprobar que las cadenas residuales habían desaparecido. El reenvío IPv4 volvió a cero y se configuró explícitamente. Esta decisión se limita a FW01 y evita mezclar allí las reglas del motor de contenedores con las del laboratorio.
+
+### DEC-015. Permisos mínimos entre SERVIDORES y DMZ
+
+**Aplicación parcial · 26/12/2026.** Las cadenas de entrada y reenvío descartan por defecto. El primer permiso de inicio entre servidores está limitado a SRV01 (`192.168.20.10`) hacia SRV02 (`192.168.30.10`) por TCP 9100, con las interfaces de entrada y salida de FW01 explícitas. El seguimiento de conexiones admite el tráfico establecido o relacionado. El permiso de ping usado para el diagnóstico se retiró antes de instalar la regla TCP. La apertura de otros flujos dependerá de cada servicio y de la matriz del anteproyecto.
+
+### DEC-016. Pruebas positivas y negativas por flujo
+
+**Adoptada · 26/12/2026.** Para cada apertura se comprobará la ruta, se ensayará el acceso con el servicio escuchando antes y después del cambio y se harán controles en sentido inverso o con otro puerto. Los contadores se guardarán antes de recrear la tabla. Para comparar reglas sin valores variables se usará `nft -s` y `diff -u`. Una recarga y un reinicio se documentarán por separado.
+
+El [informe del 26/12](../pruebas/2026-12-26-firewall.md) recoge los resultados manuales, el alcance y las limitaciones. El registro automatizado mediante System Check queda pendiente.
+
+---
+
 ## 4. Criterios generales para tomar decisiones
 
 Las decisiones técnicas se evaluarán teniendo en cuenta los siguientes criterios:
@@ -493,12 +525,13 @@ El desarrollo seguirá este orden general:
 | Versión | Fecha | Descripción |
 |---|---|---|
 | 1.0 | 28/10/2026 | Creación inicial del registro de decisiones técnicas y definición de la arquitectura propuesta. |
+| 1.1 | 26/12/2026 | Registro de la plataforma utilizada y de la segmentación, el filtrado y las pruebas de FW01 (DEC-011 a DEC-016). |
 
 ---
 
 ## 8. Nota de mantenimiento
 
-Este documento representa las decisiones y propuestas iniciales del proyecto. Las tecnologías y configuraciones indicadas no deben considerarse desplegadas ni verificadas hasta que se hayan implementado y probado.
+Este documento distingue las propuestas históricas de las decisiones adoptadas. Las tecnologías y configuraciones indicadas no deben considerarse desplegadas ni verificadas hasta que se hayan implementado y probado.
 
 Cuando una decisión cambie, se actualizará su apartado indicando la fecha, el motivo del cambio, las alternativas consideradas y las consecuencias técnicas.
 

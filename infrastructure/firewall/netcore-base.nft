@@ -1,0 +1,52 @@
+#!/usr/sbin/nft -f
+
+# NetCore Enterprise | FW01 | Base de aislamiento
+# Se sustituye únicamente la tabla del laboratorio.
+destroy table inet netcore
+
+table inet netcore {
+    # Tráfico destinado a FW01
+    chain input {
+        type filter hook input priority filter;
+        policy drop;
+
+        iifname "lo" accept
+        ct state invalid counter drop
+        ct state established,related counter accept
+
+        # Respuestas DHCP en la WAN
+        iifname "enp0s3" udp sport 67 udp dport 68 accept
+        iifname "enp0s3" udp sport 547 udp dport 546 accept
+
+        # Diagnóstico desde cada segmento interno
+        iifname "enp0s9" ip saddr 192.168.10.0/24 icmp type echo-request counter accept
+        iifname "enp0s8" ip saddr 192.168.20.0/24 icmp type echo-request counter accept
+        iifname "enp0s10" ip saddr 192.168.30.0/24 icmp type echo-request counter accept
+
+        icmpv6 type {
+            destination-unreachable,
+            packet-too-big,
+            time-exceeded,
+            parameter-problem,
+            nd-neighbor-solicit,
+            nd-neighbor-advert
+        } accept
+
+        iifname "enp0s3" icmpv6 type nd-router-advert accept
+        counter drop
+    }
+
+    # Tráfico entre redes
+    chain forward {
+        type filter hook forward priority filter;
+        policy drop;
+
+        counter drop
+    }
+
+    # Tráfico generado por FW01
+    chain output {
+        type filter hook output priority filter;
+        policy accept;
+    }
+}

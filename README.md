@@ -53,18 +53,19 @@ El laboratorio utiliza **Oracle VirtualBox**, Ubuntu 26.04.1 LTS y NetworkManage
 
 ## 5. Estado del proyecto
 
-**Última actualización · 25 de diciembre de 2026**
+**Última actualización · 26 de diciembre de 2026**
 
-El anteproyecto está terminado. La implementación se encuentra en la fase de segmentación de red. Ya se ha comprobado la comunicación de SRV01 con la interfaz de FW01 de su segmento.
+FW01 ya filtra el tráfico entre SERVIDORES y la DMZ. SRV01 puede iniciar una conexión TCP al puerto 9100 de SRV02. La salida a Internet de los servidores sigue pasando por sus adaptadores NAT individuales de VirtualBox. [Ver las pruebas del 26 de diciembre](docs/pruebas/2026-12-26-firewall.md).
 
 | Fase | Estado |
 |---|---|
 | Análisis de requisitos, viabilidad y diseño | Completada |
 | Anteproyecto v4.0 | Completada |
 | Preparación de FW01, SRV01 y SRV02 | Completada |
-| Segmentación de red | En curso |
+| Segmentación de red | SERVIDORES y DMZ probadas con rutas temporales. LAN pendiente de CLIENT01 |
 | Creación de CLIENT01 | Pendiente |
-| Filtrado con nftables y NAT en FW01 | Pendiente |
+| Filtrado con nftables en FW01 | Firewall base verificado y primera excepción TCP validada. Matriz en curso |
+| Salida centralizada y NAT en FW01 | Pendiente |
 | DNS, DHCP y NTP | Pendiente |
 | OpenLDAP y Kerberos | Pendiente |
 | NetCore Control | Pendiente |
@@ -97,12 +98,12 @@ flowchart TD
 | FW01 | `enp0s8` · SERVIDORES | `192.168.20.1/24` | Configurada |
 | FW01 | `enp0s10` · DMZ | `192.168.30.1/24` | Configurada |
 | SRV01 | `enp0s8` · SERVIDORES | `192.168.20.10/24` | Comunicación con FW01 verificada |
-| SRV02 | DMZ | `192.168.30.10/24` | Dirección prevista, pendiente de verificar |
+| SRV02 | `enp0s8` · DMZ | `192.168.30.10/24` | Comunicación con FW01 verificada |
 | CLIENT01 | LAN | DHCP | Máquina pendiente de crear |
 
 ## 7. Registro de trabajo
 
-Las duraciones hasta el 25 de diciembre de 2026 son **estimaciones retrospectivas** basadas en las sesiones de trabajo, el historial de Git y la revisión del autor. Las fechas indican cuándo se realizó cada tarea. Los intervalos reflejan la incertidumbre de la estimación.
+Las duraciones hasta el 26 de diciembre de 2026 son **estimaciones retrospectivas** basadas en las sesiones de trabajo, el historial de Git y la revisión del autor. Las fechas indican cuándo se realizó cada tarea. Los intervalos reflejan la incertidumbre de la estimación.
 
 | Fecha | Actividad | Trabajo realizado | Dedicación estimada |
 |---|---|---|---:|
@@ -115,14 +116,15 @@ Las duraciones hasta el 25 de diciembre de 2026 son **estimaciones retrospectiva
 | 07/12/2026 | Revisión del anteproyecto | Revisé el direccionamiento, los servicios de identidad, la integración entre aplicaciones y las pruebas de aceptación. Cerré la versión 4.0 del anteproyecto. | 1 h 15 min |
 | 24/12/2026 | Recuperación y preparación del laboratorio | Resolví incidencias de acceso gráfico, cursor y portapapeles. Documenté el problema de SRV02, comprobé la red inicial y preparé las instantáneas y los adaptadores para la segmentación. | 2 h |
 | 25/12/2026 | Configuración definitiva de las interfaces de FW01 y SRV01 | Asigné las direcciones internas de FW01, comprobé las rutas y el reenvío IPv4, y configuré el perfil `NETCORE-SERVERS` en SRV01. Verifiqué la comunicación con FW01. | 45 min |
+| 26/12/2026 | Firewall y segmentación | Comprobé SRV02 en la DMZ y deshabilité Docker en FW01. Configuré nftables y el reenvío IPv4, probé el aislamiento y una excepción ICMP temporal y validé el acceso de SRV01 a SRV02 por TCP 9100. Guardé la configuración y comparé las reglas tras recargar. | 1 h 45 min – 2 h |
 
 ## 8. Control de dedicación
 
 | Periodo | Tiempo estimado |
 |---|---:|
 | Octubre de 2026 | 5 h – 5 h 30 min |
-| Diciembre de 2026 | 4 h 5 min |
-| **Total acumulado al 25/12/2026** | **9 h 5 min – 9 h 35 min** |
+| Diciembre de 2026 | 5 h 50 min – 6 h 5 min |
+| **Total acumulado al 26/12/2026** | **10 h 50 min – 11 h 35 min** |
 
 La sesión del 26 de octubre queda fuera del total porque su duración está sin determinar. El anteproyecto prevé **390 h** para el conjunto del proyecto, incluidas **40 h de contingencia**.
 
@@ -154,4 +156,24 @@ El perfil `NETCORE-SERVERS` asigna la dirección `192.168.20.10/24` a `enp0s8`. 
 
 **Resultado.** SRV01 alcanza FW01 dentro del segmento SERVIDORES. Queda por comprobar el tráfico entre segmentos, el filtrado con nftables y la salida a Internet a través de FW01.
 
-**Siguiente paso.** Configurar SRV02 con `192.168.30.10/24` y comprobar que alcanza la interfaz de la DMZ de FW01 en `192.168.30.1`.
+**Paso previsto al cierre del 25/12.** Configurar SRV02 con `192.168.30.10/24` y comprobar que alcanza la interfaz de la DMZ de FW01 en `192.168.30.1`.
+
+## 10. Filtrado entre SERVIDORES y DMZ · 26/12/2026
+
+Con el mismo proceso de Netcat escuchando en SRV02, la conexión desde SRV01 al puerto 9100/TCP agotó el tiempo de espera antes de aplicar la regla y se estableció después. SRV02 registró el origen `192.168.20.10`. En sentido inverso la conexión agotó el tiempo de espera. SSH y el ping entre servidores siguieron bloqueados en las pruebas.
+
+| Comprobación en FW01 | Resultado |
+|---|---|
+| Aislamiento inicial | 8 paquetes descartados, 672 bytes |
+| Prueba ICMP temporal | 4 solicitudes y 4 respuestas aceptadas. Después retiré la excepción. |
+| Regla TCP 9100 | 1 paquete nuevo aceptado, 5 paquetes en la regla de seguimiento y 10 descartes en la regla final |
+| Configuración guardada | `nftables` activo y habilitado, reenvío IPv4 a 1 y `diff` sin cambios tras recargar |
+
+La prueba valida el transporte TCP con un servicio simulado. Quedan pendientes el exportador de métricas y la comprobación de esta versión del firewall tras un reinicio. Las rutas entre los dos servidores son temporales y sus adaptadores NAT siguen activos.
+
+- [Informe de las 21 comprobaciones](docs/pruebas/2026-12-26-firewall.md)
+- [Extractos de terminal](docs/evidencias/2026-12-26/README.md)
+- [Configuración de FW01 y recuperación](infrastructure/firewall/README.md)
+- [Registro de decisiones técnicas](docs/decisiones-tecnicas/registro-decisiones.md)
+
+**Próximo paso.** Probar la salida controlada a través de FW01 antes de retirar el NAT individual de los servidores. Después, comprobar las rutas definitivas, la LAN con CLIENT01 y las posibles salidas alternativas por Docker e IPv6.

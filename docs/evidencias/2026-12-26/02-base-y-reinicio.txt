@@ -1,0 +1,63 @@
+[FW01 · validación y conectividad exterior del propio firewall]
+$ sudo nft -c -f ~/netcore-evidencias/firewall/netcore-base.nft
+$ echo $?
+0
+$ sudo nft -f ~/netcore-evidencias/firewall/netcore-base.nft
+$ ping -c 4 1.1.1.1
+4 packets transmitted, 4 received, 0% packet loss, time 3006ms
+rtt min/avg/max/mdev = 12.444/13.099/14.071/0.611 ms
+$ getent ahostsv4 ubuntu.com
+185.125.190.29  STREAM ubuntu.com
+185.125.190.20  STREAM
+185.125.190.21  STREAM
+
+[FW01 · input, antes de las pruebas, extracto]
+ct state established,related counter packets 1524 bytes 165210 accept
+iifname "enp0s8" ip saddr 192.168.20.0/24 icmp type echo-request counter packets 0 bytes 0 accept
+iifname "enp0s10" ip saddr 192.168.30.0/24 icmp type echo-request counter packets 0 bytes 0 accept
+counter packets 78 bytes 6474 drop
+
+[SRV01]
+$ ping -c 4 192.168.20.1
+4 packets transmitted, 4 received, 0% packet loss, time 3099ms
+$ nc -vz -w 3 192.168.20.1 22
+nc: connect to 192.168.20.1 port 22 (tcp) timed out: Operation now in progress
+
+[SRV02]
+$ ping -c 4 192.168.30.1
+4 packets transmitted, 4 received, 0% packet loss, time 3043ms
+$ nc -vz -w 3 192.168.30.1 22
+nc: connect to 192.168.30.1 port 22 (tcp) timed out: Operation now in progress
+
+[FW01 · input, después de las pruebas, extracto]
+ct state established,related counter packets 1540 bytes 167155 accept
+iifname "enp0s8" ip saddr 192.168.20.0/24 icmp type echo-request counter packets 1 bytes 84 accept
+iifname "enp0s10" ip saddr 192.168.30.0/24 icmp type echo-request counter packets 1 bytes 84 accept
+counter packets 84 bytes 6834 drop
+
+[FW01 · reinicio con el firewall base]
+$ systemctl is-active nftables
+active
+$ systemctl is-enabled nftables
+enabled
+$ sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 0
+$ diff -u ~/netcore-evidencias/firewall/firewall-antes-reinicio.txt ~/netcore-evidencias/firewall/firewall-despues-reinicio.txt
+$ echo $?
+0
+
+[FW01 · reinicio posterior con reenvío IPv4 configurado]
+$ sysctl net.ipv4.ip_forward | tee ~/netcore-evidencias/firewall/forwarding-despues-reinicio.txt
+net.ipv4.ip_forward = 1
+$ systemctl is-active nftables
+active
+$ sudo nft list chain inet netcore forward
+table inet netcore {
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        counter packets 0 bytes 0 drop
+    }
+}
+$ diff -u ~/netcore-evidencias/firewall/forwarding-antes-reinicio.txt ~/netcore-evidencias/firewall/forwarding-despues-reinicio.txt
+$ echo $?
+0

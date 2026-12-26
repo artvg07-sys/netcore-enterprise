@@ -1,0 +1,56 @@
+[SRV02 · comprobación previa e inicio de la escucha]
+$ ss -lnt 'sport = :9100'
+State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+$ timeout 600 nc -4 -n -l -k -v 192.168.30.10 9100
+Listening on 192.168.30.10 9100
+
+[SRV01 · antes de la apertura]
+$ nc -nvz -w 3 192.168.30.10 9100
+nc: connect to 192.168.30.10 port 9100 (tcp) timed out: Operation now in progress
+
+[FW01 · candidato validado y cargado en memoria]
+$ sudo nft -c -f ~/netcore-evidencias/firewall/netcore-forward-v1.nft
+$ echo $?
+0
+$ sudo nft -f ~/netcore-evidencias/firewall/netcore-forward-v1.nft
+$ echo $?
+0
+$ sudo nft list chain inet netcore forward
+table inet netcore {
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state invalid counter packets 0 bytes 0 drop
+        ct state established,related counter packets 0 bytes 0 accept
+        iifname "enp0s8" oifname "enp0s10" ip saddr 192.168.20.10 ip daddr 192.168.30.10 tcp dport 9100 ct state new counter packets 0 bytes 0 accept
+        counter packets 0 bytes 0 drop
+    }
+}
+
+[SRV01 · después de la apertura]
+$ nc -nvz -w 3 192.168.30.10 9100
+Connection to 192.168.30.10 9100 port [tcp/*] succeeded!
+
+[SRV02 · recepción en la escucha]
+Connection received on 192.168.20.10 57792
+
+[SRV01 · controles negativos]
+$ nc -nvz -w 3 192.168.30.10 22
+nc: connect to 192.168.30.10 port 22 (tcp) timed out: Operation now in progress
+$ ping -c 4 -W 2 192.168.30.10
+4 packets transmitted, 0 received, 100% packet loss, time 3638ms
+
+[SRV02 · inicio en sentido inverso]
+$ nc -nvz -w 3 192.168.20.10 9100
+nc: connect to 192.168.20.10 port 9100 (tcp) timed out: Operation now in progress
+
+[FW01 · final de la prueba]
+$ sudo nft list chain inet netcore forward | tee ~/netcore-evidencias/firewall/9100-despues.txt
+table inet netcore {
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state invalid counter packets 0 bytes 0 drop
+        ct state established,related counter packets 5 bytes 268 accept
+        iifname "enp0s8" oifname "enp0s10" ip saddr 192.168.20.10 ip daddr 192.168.30.10 tcp dport 9100 ct state new counter packets 1 bytes 60 accept
+        counter packets 10 bytes 696 drop
+    }
+}
