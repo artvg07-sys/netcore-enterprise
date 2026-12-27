@@ -5,7 +5,7 @@
 **Ciclo formativo:** 2.º ASIR  
 **Curso académico:** 2026/2027  
 **Estado del documento:** En desarrollo  
-**Versión:** 1.1
+**Versión:** 1.2
 
 ---
 
@@ -34,7 +34,7 @@ La solución se desarrollará progresivamente, priorizando una infraestructura f
 
 ## 3. Registro de decisiones
 
-> **Revisión del 26/12/2026.** DEC-001 a DEC-010 conservan las propuestas de octubre. Para consultar la virtualización, la red y el filtrado actuales, véanse DEC-011 a DEC-016.
+> **Revisión del 27/12/2026.** DEC-001 a DEC-010 conservan las propuestas de octubre. DEC-011 a DEC-019 documentan la virtualización, la segmentación y la migración de la salida a Internet.
 
 ### DEC-001. Sistema operativo del equipo anfitrión
 
@@ -438,7 +438,7 @@ Git no sustituye a un sistema de copias de seguridad ni guarda automáticamente 
 
 **Configuración vigente a 26/12/2026.** Sustituye el esquema departamental de DEC-005. VirtualBox separa LAN (`192.168.10.0/24`), SERVIDORES (`192.168.20.0/24`) y DMZ (`192.168.30.0/24`) mediante redes internas independientes. El laboratorio puede así comprobar los límites entre usuarios, servicios y aplicaciones sin necesitar un enlace 802.1Q. Las VLAN etiquetadas quedan fuera de esta fase.
 
-FW01 tiene una interfaz por segmento y una WAN por NAT. SRV01 y SRV02 han probado la comunicación entre segmentos mediante rutas de host temporales. La LAN se validará al incorporar CLIENT01. La migración de la salida a Internet sigue pendiente.
+FW01 tiene una interfaz por segmento y una WAN por NAT. SRV01 y SRV02 han probado la comunicación entre segmentos mediante rutas de host temporales. La LAN se validará al incorporar CLIENT01. La migración de la salida a Internet se detalla en DEC-017 a DEC-019.
 
 ### DEC-013. Filtrado central en FW01 con nftables
 
@@ -457,6 +457,20 @@ FW01 tiene una interfaz por segmento y una WAN por NAT. SRV01 y SRV02 han probad
 **Adoptada · 26/12/2026.** Para cada apertura se comprobará la ruta, se ensayará el acceso con el servicio escuchando antes y después del cambio y se harán controles en sentido inverso o con otro puerto. Los contadores se guardarán antes de recrear la tabla. Para comparar reglas sin valores variables se usará `nft -s` y `diff -u`. Una recarga y un reinicio se documentarán por separado.
 
 El [informe del 26/12](../pruebas/2026-12-26-firewall.md) recoge los resultados manuales, el alcance y las limitaciones. El registro automatizado mediante System Check queda pendiente.
+
+### DEC-017. NAT centralizado en FW01
+
+**Adoptada · 27/12/2026.** El NAT individual de VirtualBox permite a un servidor salir sin que FW01 evalúe sus reglas. Para disponer de un único punto de control, la [v2](../../infrastructure/firewall/netcore-nat-v2.nft) filtra en `forward` y traduce la dirección de origen en `postrouting` al salir por la WAN. Se eligió `masquerade` porque la WAN recibe su dirección por DHCP. Las reglas separadas por IP permiten comprobar la actividad de cada servidor en los contadores. La LAN queda pendiente.
+
+### DEC-018. DNS provisional y sincronización horaria
+
+**Provisional · 27/12/2026.** Los equipos usaban `192.168.1.1` para DNS y Chrony con fuentes NTS. La cadena `salida_wan` permite DNS por UDP y TCP 53 únicamente hacia ese servidor antes del descarte de destinos privados. Los permisos a otros destinos admitidos incluyen TCP 80/443, UDP 123 y TCP 4460. Se revisarán al desplegar BIND 9 y el servicio horario interno. Los contadores confirman tráfico UDP 53 y UDP 123. Quedan por probar DNS por TCP y una nueva negociación NTS a través de FW01.
+
+### DEC-019. Migración por servidor y comprobación de rutas
+
+**En curso · 27/12/2026.** Una ruta temporal hacia `1.1.1.1/32` permitió probar el NAT sin cambiar la ruta predeterminada. Después probé la puerta de enlace de SRV01 con `nmcli device modify`. Mientras la métrica fue 20050, el sistema siguió eligiendo el NAT directo de métrica 100. Comprobé la ruta efectiva cuando la métrica bajó a 50 y desconecté el NAT directo antes de probar DNS y HTTPS.
+
+Guardé el perfil `NETCORE-SERVERS` mediante `nmcli connection modify`. Quedan pendientes el arranque con la nueva configuración, el perfil de SRV02 y la retirada de ambos adaptadores NAT directos. El [informe del 27/12](../pruebas/2026-12-27-nat.md) recoge las comprobaciones y sus límites.
 
 ---
 
@@ -526,6 +540,7 @@ El desarrollo seguirá este orden general:
 |---|---|---|
 | 1.0 | 28/10/2026 | Creación inicial del registro de decisiones técnicas y definición de la arquitectura propuesta. |
 | 1.1 | 26/12/2026 | Registro de la plataforma utilizada y de la segmentación, el filtrado y las pruebas de FW01 (DEC-011 a DEC-016). |
+| 1.2 | 27/12/2026 | NAT en FW01, permisos de salida y migración por servidor (DEC-017 a DEC-019). |
 
 ---
 

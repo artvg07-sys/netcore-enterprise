@@ -1,0 +1,47 @@
+[SRV01 · prueba temporal]
+$ sudo ip route del 1.1.1.1/32 via 192.168.20.1 dev enp0s8
+$ sudo nmcli device modify enp0s8 ipv4.never-default no ipv4.gateway 192.168.20.1 ipv4.route-metric 50 ipv4.dns 192.168.1.1
+$ ip route
+default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100
+default via 192.168.20.1 dev enp0s8 proto static metric 20050
+$ ip route get 1.1.1.1
+1.1.1.1 via 10.0.2.2 dev enp0s3 src 10.0.2.15
+
+$ nmcli -f DEVICE,STATE,IP4-CONNECTIVITY device status
+enp0s3 conectado total
+enp0s8 conectado limitado
+$ nmcli networking connectivity check
+full
+$ nmcli -f GENERAL.IP4-CONNECTIVITY,IP4.GATEWAY,IP4.DNS device show enp0s8
+GENERAL.IP4-CONNECTIVITY: 4 (total)
+IP4.GATEWAY: 192.168.20.1
+IP4.DNS[1]: 192.168.1.1
+$ ip route
+default via 192.168.20.1 dev enp0s8 proto static metric 50
+default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100
+$ ip route get 1.1.1.1
+1.1.1.1 via 192.168.20.1 dev enp0s8 src 192.168.20.10
+
+[SRV01 · con una única ruta predeterminada]
+$ ip route get 8.8.8.8
+8.8.8.8 via 192.168.20.1 dev enp0s8 src 192.168.20.10
+$ ip route get 192.168.1.1
+192.168.1.1 via 192.168.20.1 dev enp0s8 src 192.168.20.10
+$ ip route get 192.168.30.10
+192.168.30.10 via 192.168.20.1 dev enp0s8 src 192.168.20.10
+$ ping -c 4 192.168.20.1
+4 packets transmitted, 4 received, 0% packet loss, time 3069ms
+$ nc -4 -nvz -w 5 1.1.1.1 443
+Connection to 1.1.1.1 443 port [tcp/*] succeeded!
+$ resolvectl --cache=no -4 query ubuntu.com
+ubuntu.com: 185.125.190.21 -- link: enp0s8
+            185.125.190.29 -- link: enp0s8
+            185.125.190.20 -- link: enp0s8
+-- Information acquired via protocol DNS in 39.1ms.
+-- Data from: network
+$ curl -4 -I --connect-timeout 5 --max-time 15 https://ubuntu.com
+HTTP/2 200
+$ ping -c 4 -W 2 1.1.1.1
+4 packets transmitted, 0 received, 100% packet loss, time 3052ms
+$ ping -c 4 -W 2 192.168.1.1
+4 packets transmitted, 0 received, 100% packet loss, time 3069ms

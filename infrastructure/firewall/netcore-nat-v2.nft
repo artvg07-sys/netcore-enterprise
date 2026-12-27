@@ -1,0 +1,97 @@
+#!/usr/sbin/nft -f
+
+# NetCore Enterprise | FW01 | Filtrado y NAT centralizado, v2
+# Se sustituye únicamente la tabla del laboratorio.
+destroy table inet netcore
+
+table inet netcore {
+    # Tráfico destinado a FW01
+    chain input {
+        type filter hook input priority filter;
+        policy drop;
+
+        iifname "lo" accept
+        ct state invalid counter drop
+        ct state established,related counter accept
+
+        # Respuestas DHCP en la WAN
+        iifname "enp0s3" udp sport 67 udp dport 68 accept
+        iifname "enp0s3" udp sport 547 udp dport 546 accept
+
+        # Diagnóstico desde cada segmento interno
+        iifname "enp0s9" ip saddr 192.168.10.0/24 icmp type echo-request counter accept
+        iifname "enp0s8" ip saddr 192.168.20.0/24 icmp type echo-request counter accept
+        iifname "enp0s10" ip saddr 192.168.30.0/24 icmp type echo-request counter accept
+
+        icmpv6 type {
+            destination-unreachable,
+            packet-too-big,
+            time-exceeded,
+            parameter-problem,
+            nd-neighbor-solicit,
+            nd-neighbor-advert
+        } accept
+
+        iifname "enp0s3" icmpv6 type nd-router-advert accept
+        counter drop
+    }
+
+    # Permisos para nuevas conexiones IPv4 de SRV01 y SRV02 hacia la WAN
+    chain salida_wan {
+        # Excepción provisional antes del bloqueo de destinos privados
+        ip daddr 192.168.1.1 udp dport 53 counter accept
+        ip daddr 192.168.1.1 tcp dport 53 counter accept
+
+        ip daddr {
+            0.0.0.0/8,
+            10.0.0.0/8,
+            100.64.0.0/10,
+            127.0.0.0/8,
+            169.254.0.0/16,
+            172.16.0.0/12,
+            192.168.0.0/16,
+            224.0.0.0/4,
+            240.0.0.0/4
+        } counter drop
+
+        # HTTP, HTTPS, NTP y establecimiento de claves de NTS
+        tcp dport { 80, 443 } counter accept
+        udp dport 123 counter accept
+        tcp dport 4460 counter accept
+        counter drop
+    }
+
+    # Tráfico entre redes
+    chain forward {
+        type filter hook forward priority filter;
+        policy drop;
+
+        # El reenvío de IPv6 queda deshabilitado en esta fase.
+        meta nfproto ipv6 counter drop
+        ct state invalid counter drop
+        ct state established,related counter accept
+
+        # SRV01 inicia la consulta de métricas a SRV02.
+        iifname "enp0s8" oifname "enp0s10" ip saddr 192.168.20.10 ip daddr 192.168.30.10 tcp dport 9100 ct state new counter accept
+
+        # Cada servidor debe entrar por la interfaz de su segmento.
+        iifname "enp0s8" oifname "enp0s3" ip saddr 192.168.20.10 ct state new counter jump salida_wan
+        iifname "enp0s10" oifname "enp0s3" ip saddr 192.168.30.10 ct state new counter jump salida_wan
+        counter drop
+    }
+
+    # Tráfico generado por FW01
+    chain output {
+        type filter hook output priority filter;
+        policy accept;
+    }
+
+    # Traducir el origen de las conexiones que salen por la WAN
+    chain postrouting {
+        type nat hook postrouting priority srcnat;
+        policy accept;
+
+        oifname "enp0s3" ip saddr 192.168.20.10 counter masquerade
+        oifname "enp0s3" ip saddr 192.168.30.10 counter masquerade
+    }
+}

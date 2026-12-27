@@ -1,0 +1,41 @@
+[FW01 · después de las dos pruebas /32 con la v2]
+$ sudo nft list chain inet netcore forward
+ct state established,related counter packets 12 bytes 488 accept
+iifname "enp0s8" oifname "enp0s10" ip saddr 192.168.20.10 ip daddr 192.168.30.10 tcp dport 9100 ct state new counter packets 0 bytes 0 accept
+iifname "enp0s8" oifname "enp0s3" ip saddr 192.168.20.10 ct state new counter packets 5 bytes 396 jump salida_wan
+iifname "enp0s10" oifname "enp0s3" ip saddr 192.168.30.10 ct state new counter packets 5 bytes 396 jump salida_wan
+counter packets 0 bytes 0 drop
+
+$ sudo nft list chain inet netcore salida_wan
+ip daddr 192.168.1.1 udp dport 53 counter packets 0 bytes 0 accept
+ip daddr 192.168.1.1 tcp dport 53 counter packets 0 bytes 0 accept
+ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } counter packets 0 bytes 0 drop
+tcp dport { 80, 443 } counter packets 2 bytes 120 accept
+udp dport 123 counter packets 0 bytes 0 accept
+tcp dport 4460 counter packets 0 bytes 0 accept
+counter packets 8 bytes 672 drop
+
+$ sudo nft list chain inet netcore postrouting
+oifname "enp0s3" ip saddr 192.168.20.10 counter packets 1 bytes 60 masquerade
+oifname "enp0s3" ip saddr 192.168.30.10 counter packets 1 bytes 60 masquerade
+
+[FW01 · durante la migración de SRV01, antes de recargar]
+$ sudo nft list chain inet netcore forward
+ct state established,related counter packets 86 bytes 21857 accept
+iifname "enp0s8" oifname "enp0s10" ip saddr 192.168.20.10 ip daddr 192.168.30.10 tcp dport 9100 ct state new counter packets 0 bytes 0 accept
+iifname "enp0s8" oifname "enp0s3" ip saddr 192.168.20.10 ct state new counter packets 38 bytes 4647 jump salida_wan
+iifname "enp0s10" oifname "enp0s3" ip saddr 192.168.30.10 ct state new counter packets 5 bytes 396 jump salida_wan
+counter packets 0 bytes 0 drop
+
+$ sudo nft list chain inet netcore salida_wan
+ip daddr 192.168.1.1 udp dport 53 counter packets 10 bytes 807 accept
+ip daddr 192.168.1.1 tcp dport 53 counter packets 0 bytes 0 accept
+ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } counter packets 4 bytes 336 drop
+tcp dport { 80, 443 } counter packets 5 bytes 300 accept
+udp dport 123 counter packets 12 bytes 2592 accept
+tcp dport 4460 counter packets 0 bytes 0 accept
+counter packets 12 bytes 1008 drop
+
+$ sudo nft list chain inet netcore postrouting
+oifname "enp0s3" ip saddr 192.168.20.10 counter packets 26 bytes 3639 masquerade
+oifname "enp0s3" ip saddr 192.168.30.10 counter packets 1 bytes 60 masquerade

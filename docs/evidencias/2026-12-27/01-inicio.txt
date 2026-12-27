@@ -1,0 +1,71 @@
+[FW01 · inicio de sesión]
+$ date -Is
+2026-12-27T16:33:29+01:00
+
+$ ip route
+default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100
+10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100
+192.168.10.0/24 dev enp0s9 proto kernel scope link src 192.168.10.1 metric 102
+192.168.20.0/24 dev enp0s8 proto kernel scope link src 192.168.20.1 metric 101
+192.168.30.0/24 dev enp0s10 proto kernel scope link src 192.168.30.1 metric 103
+
+$ sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 1
+$ systemctl is-active nftables
+active
+$ systemctl is-enabled nftables
+enabled
+$ diff -u ~/netcore-evidencias/firewall/forward-v1-despues-recarga.txt ~/netcore-evidencias/nat/firewall-inicio.txt
+$ echo $?
+0
+
+$ nc -4 -nvz -w 5 1.1.1.1 443
+Connection to 1.1.1.1 443 port [tcp/*] succeeded!
+
+[SRV01 · selección de ruta inicial]
+$ ip route get 1.1.1.1
+1.1.1.1 via 10.0.2.2 dev enp0s3 src 10.0.2.15
+$ ip route get 192.168.30.10
+192.168.30.10 via 10.0.2.2 dev enp0s3 src 10.0.2.15
+
+[SRV02 · selección de ruta inicial]
+$ ip route get 1.1.1.1
+1.1.1.1 via 10.0.2.2 dev enp0s3 src 10.0.2.15
+$ ip route get 192.168.20.10
+192.168.20.10 via 10.0.2.2 dev enp0s3 src 10.0.2.15
+
+[SRV01 y SRV02 · extracto común anterior al cambio de puerta de enlace]
+$ resolvectl status enp0s3
+Current DNS Server: 192.168.1.1
+DNS Servers: 192.168.1.1
+Default Route: yes
+$ ip -6 route
+default via fe80::2 dev enp0s3 proto ra metric 20100 pref medium
+
+[Las comprobaciones de hora se hicieron después de retirar las rutas de ensayo y antes de migrar SRV01.]
+[FW01, SRV01 y SRV02 · líneas comunes]
+$ timedatectl
+System clock synchronized: yes
+NTP service: active
+$ systemctl is-active chrony
+active
+$ systemctl is-active systemd-timesyncd
+inactive
+
+[FW01 · fuente elegida y autenticación]
+$ chronyc -N sources
+^* 1.ntp.ubuntu.com 2 6 377 14 +47us[+551us] +/- 17ms
+$ sudo chronyc -N authdata
+1.ntp.ubuntu.com NTS 1 30 128 56m 0 0 8 64
+
+[SRV01]
+$ chronyc -N sources
+^* 2.ntp.ubuntu.com 2 6 377 18 +765us[+2963us] +/- 17ms
+$ sudo chronyc -N authdata
+2.ntp.ubuntu.com NTS 1 30 128 56m 0 0 8 64
+
+[SRV02]
+$ chronyc -N sources
+^* 2.ntp.ubuntu.com 2 6 377 71 +5629us[+14ms] +/- 18ms
+$ sudo chronyc -N authdata
+2.ntp.ubuntu.com NTS 1 30 128 56m 0 0 7 64
